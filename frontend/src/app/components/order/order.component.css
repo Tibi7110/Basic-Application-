@@ -1,0 +1,21 @@
+.product-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+}
+
+.item-container {
+    margin: 100px;
+    border:solid;
+}
+
+.order-container {
+    display: flex;
+    margin: 100px;
+}
+
+.form-container {
+    flex: 1;
+    border-right: color(rgb(255, 254, 254) rgb(247, 247, 247) rgb(255, 255, 255));
+}

@@ -1,0 +1,127 @@
+stages:   
+  - build
+  - sonar
+  - deploy
+
+variables:
+  NAME: "tibi"
+  DOCKER_TLS_CERTDIR: ""
+  SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"
+  GIT_DEPTH: "0"
+
+build-job:
+  stage: build
+  image: nexus-lss4.lenovo-summer-school.net/docker:28
+  script:
+    - dockerd &
+    - sleep 10
+    - echo "Compiling the code..."
+    - docker build -t nexus-lss1.lenovo-summer-school.net/${NAME}/${NAME}-lss-fe:${CI_COMMIT_SHORT_SHA} .
+    - echo "Compile complete."
+    - echo "Uploading image to artifactory..."
+    - docker login --username=$NEXUS_USER --password=$NEXUS_PASS nexus-lss1.lenovo-summer-school.net
+    - docker push nexus-lss1.lenovo-summer-school.net/${NAME}/${NAME}-lss-fe:${CI_COMMIT_SHORT_SHA}
+  tags:
+    - LSS-Runner
+
+sonar-job:
+  stage: sonar
+  image: nexus-lss4.lenovo-summer-school.net/sonarsource/sonar-scanner-cli:11
+  cache:
+    policy: pull-push
+    key: "sonar-cache-$CI_COMMIT_REF_SLUG"
+    paths:
+      - "${SONAR_USER_HOME}/cache"
+      - sonar-scanner/
+  script: 
+    - sonar-scanner -Dsonar.host.url="${SONAR_HOST_URL}"
+  allow_failure: true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+    - if: $CI_COMMIT_BRANCH == 'master'
+    - if: $CI_COMMIT_BRANCH == 'main'
+  tags:
+    - LSS-Runner
+
+deploy-job:
+  stage: deploy 
+  image: nexus-lss4.lenovo-summer-school.net/bitnami/kubectl:1.33
+  script:
+    - echo "Deploying application..."
+    - echo $KUBECONFIG_ENCODED | base64 -d > /tmp/config.yaml
+    - export KUBECONFIG=/tmp/config.yaml
+    - kubectl get pods -A
+    - |
+      cat << EOF > deployment.yaml
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: ${NAME}
+      ---
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: ${NAME}-fe-deployment
+        namespace: ${NAME}
+        labels:
+          app: ${NAME}-fe
+      spec:
+        replicas: 1
+        selector:
+          matchLabels:
+            app: ${NAME}-fe
+        template:
+          metadata:
+            labels:
+              app: ${NAME}-fe
+          spec:
+            containers:
+            - name: ${NAME}-fe
+              image: nexus-lss1.lenovo-summer-school.net/${NAME}/${NAME}-lss-fe:${CI_COMMIT_SHORT_SHA}
+              ports:
+              - containerPort: 80
+      ---
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: ${NAME}-fe
+        namespace: ${NAME}
+      spec:
+        selector:
+          app: ${NAME}-fe
+        ports:
+          - protocol: TCP
+            port: 80
+            targetPort: 80
+      ---
+      apiVersion: networking.k8s.io/v1
+      kind: Ingress
+      metadata:
+        annotations:
+          kubernetes.io/ingress.class: traefik
+          traefik.ingress.kubernetes.io/router.entrypoints: websecure
+          traefik.ingress.kubernetes.io/router.tls.certresolver: default
+        labels:
+          app: ${NAME}-fe
+        name: ${NAME}-fe
+        namespace: ${NAME}
+      spec:
+        rules:
+        - host: ${NAME}.lenovo-summer-school.net
+          http:
+            paths:
+            - backend:
+                service:
+                  name: ${NAME}-fe
+                  port:
+                    number: 80
+              path: /
+              pathType: ImplementationSpecific
+        tls:
+        - hosts:
+          - ${NAME}.lenovo-summer-school.net
+      EOF
+    - kubectl apply -f deployment.yaml
+    - echo "Application successfully deployed."
+  tags:
+  - LSS-Runner

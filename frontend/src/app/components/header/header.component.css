@@ -1,0 +1,28 @@
+#header {
+    display: flex;
+    justify-content: space-between;
+    margin: 20px;
+    align-items: center;
+}
+
+.header-logo{
+    display: flex;
+    flex-direction: row;
+    gap:10px;
+    align-items: center;
+}
+
+.header-title {
+    font-weight: 800;
+    color: #f17228;
+    font-size: 20px;
+}
+
+.bold {
+    font-weight: 600;
+}
+
+.button-container {
+    display:flex;
+    gap:10px;
+}

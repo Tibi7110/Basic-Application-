@@ -1,0 +1,30 @@
+<div id = "header">
+    <div class="header-logo">
+        <app-foodvo-logo>
+        </app-foodvo-logo>
+        <span class = "header-title">
+            FoodVo
+        </span>
+    </div>
+    <div class ="delivery-address">
+        <span class="bold">
+            Delivery to:
+        </span>
+        <span>
+            {{address}}
+        </span>
+    </div>
+    <div class = "button-container">
+        <p-button icon="pi pi-shopping-cart" 
+        [raised] ='true'
+        severity="warn"
+        (onClick)="openCart()"
+        />
+        <p-button label="Logout" 
+        icon="pi pi-user"
+        [raised] ='true'
+        severity="warn"
+        (onClick)="redirectToLogin()"
+        />
+    </div>
+</div>

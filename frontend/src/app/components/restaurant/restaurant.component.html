@@ -1,0 +1,37 @@
+<div>
+    <app-header [address]="'Sector 5'"></app-header>
+    @if (selectedRestaurant) {
+    <h1>{{selectedRestaurant.name}}</h1>
+    <span>
+        {{selectedRestaurant.startHours}} - {{selectedRestaurant.endHours}}
+    </span>
+
+    <div class="product-container">
+        @for (product of products; track $index){
+        <div class="mb-4 p-8 flex items-center justify-center">
+            <p-card [style]="{ width: '330px', height: '420px', overflow: 'hidden' }">
+                <ng-template #header>
+                    <img alt="Card" class="card-image"
+                        [src]="`${photoURL}${selectedRestaurant.id}_${product.id}.jpg`" />
+                </ng-template>
+                <ng-template #title> {{product.name}} </ng-template>
+                <ng-template #subtitle> {{product.price}} </ng-template>
+                <p>
+                    Ceva
+                </p>
+                <ng-template #footer>
+                    <div class="flex-container">
+                        <p-button label="Add to Cart" class="w-full" styleClass="w-full" (onClick)="add_to_basket(product)"/>
+                        <p-button icon="pi pi-angle-left" aria-label="Decrease" variant="text" (onClick)="decrement(product.id)"/>
+                        <span>{{product.quantity}}</span>
+                        <p-button icon="pi pi-angle-right" aria-label="Increase" variant="text" (onClick)="increment(product.id)"/>
+                    </div>
+                </ng-template>
+            </p-card>
+        </div>
+        }
+    </div>
+    } @else {
+    <div>No restaurant name</div>
+    }
+</div>
